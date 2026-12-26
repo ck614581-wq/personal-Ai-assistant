@@ -1,0 +1,6 @@
+{
+  "name": "NOVA AI – My Personal Assistant",
+  "description": "A private, dark futuristic personal AI assistant powered by Gemini with Google authentication, persistent conversation history, and long-term personal memory.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
