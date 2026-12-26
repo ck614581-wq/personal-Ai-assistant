@@ -6,9 +6,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, googleProvider } from '../lib/firebase';
-import { ensureUserProfile, updateUserPreferences } from '../services/firestoreService';
+import type { User } from 'firebase/auth';
+import {
+  ensureUserProfile,
+  formatAuthError,
+  observeAuthState,
+  signInWithGoogleAccount,
+  signOutAccount,
+  updateUserPreferences,
+} from '../services/authService';
 import type { AssistantTone, UserProfile } from '../types/nova';
 
 interface AuthContextValue {
@@ -38,7 +44,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribe = observeAuthState(async (firebaseUser) => {
       if (!active) return;
       setUser(firebaseUser);
       if (firebaseUser) {
@@ -71,19 +77,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogleAccount();
     } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthError(null);
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError('Your browser blocked the sign-in window. Please allow pop-ups and try again.');
-      } else {
-        setAuthError('Could not complete Google sign-in. Please try again in a moment.');
-      }
+      setAuthError(formatAuthError(err));
     } finally {
       setSigningIn(false);
     }
@@ -91,7 +87,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
-    await signOut(auth);
+    await signOutAccount();
   }, []);
 
   const savePreferences = useCallback(

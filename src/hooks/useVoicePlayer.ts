@@ -7,6 +7,7 @@ import {
   VOICE_CHARACTERS,
   type NovaVoiceName,
 } from '../lib/voiceCharacters';
+import { synthesizeSpeechBlob } from '../services/voiceService';
 
 export type { NovaVoiceName };
 export const VOICE_OPTIONS = VOICE_CHARACTERS.map((c) => ({
@@ -141,25 +142,12 @@ export function useVoicePlayer(tone: AssistantTone) {
         abortRef.current = controller;
 
         try {
-          const response = await fetch('/api/voice/speak', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+          const blob = await synthesizeSpeechBlob({
+            text,
+            tone,
+            voice: targetVoice,
             signal: controller.signal,
-            body: JSON.stringify({ text, tone, voice: targetVoice }),
           });
-
-          if (!response.ok) {
-            let msg = 'Could not generate spoken audio right now.';
-            try {
-              const json = (await response.json()) as { error?: string };
-              if (json.error) msg = json.error;
-            } catch {
-              // Keep fallback message
-            }
-            throw new Error(msg);
-          }
-
-          const blob = await response.blob();
           if (controller.signal.aborted) return;
           audioUrl = URL.createObjectURL(blob);
           cacheRef.current.set(cacheKey, audioUrl);

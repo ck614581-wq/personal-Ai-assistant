@@ -1,5 +1,5 @@
 /**
- * Extensible architecture registry for NOVA AI capabilities and expansion phases.
+ * Extensible architecture registry for NOVA AI modules and phased rollout.
  */
 
 export type CapabilityStatus = 'active' | 'ready' | 'planned';
@@ -15,6 +15,16 @@ export interface CapabilityDescriptor {
 
 export const NOVA_CAPABILITIES: CapabilityDescriptor[] = [
   {
+    id: 'modular-foundation',
+    name: 'Modular full-stack architecture',
+    phase: 'Phase 1',
+    status: 'active',
+    summary:
+      'Separated frontend components, workspace hooks, and dedicated AI, Voice, Memory, Auth, and Tool backend services with Zod validation, security headers, and rate limiting.',
+    architectureNote:
+      'Express domain routers (/api/chat, /api/voice, /api/memory, /api/tools) + frontend services layer and useNovaWorkspace hook.',
+  },
+  {
     id: 'gemini-text',
     name: 'Multi-turn Gemini conversation',
     phase: 'Phase 1',
@@ -22,7 +32,7 @@ export const NOVA_CAPABILITIES: CapabilityDescriptor[] = [
     summary:
       'Natural streaming conversations routed safely through the server-side Google Gen AI SDK.',
     architectureNote:
-      'Express SSE route /api/chat/stream using gemini-3.5-flash-lite with stateless replay.',
+      'POST /api/chat/stream via server/services/aiService.ts using gemini-3.5-flash-lite with stateless replay.',
   },
   {
     id: 'memory-vault',
@@ -32,37 +42,47 @@ export const NOVA_CAPABILITIES: CapabilityDescriptor[] = [
     summary:
       'Automatically captures facts, preferences, goals, projects, and routines across sessions, updates outdated items, blocks secrets, and retrieves relevant context before replying.',
     architectureNote:
-      'Firestore /memories with owner-only rules, /api/memory/reconcile curation, and relevance-ranked retrieval.',
+      'Firestore /memories with owner-only rules, server/services/memoryService.ts curation, and relevance-ranked retrieval.',
   },
   {
     id: 'voice-input',
     name: 'Natural voice input & transcription',
-    phase: 'Phase 2',
+    phase: 'Phase 1',
     status: 'active',
     summary:
-      'Speak naturally straight from the chat composer or voice mode with live waveform feedback and accurate transcription.',
+      'Speak naturally straight from the chat composer with live waveform feedback and accurate transcription.',
     architectureNote:
-      'MediaRecorder audio capture sent to server-side /api/voice/transcribe (gemini-3.5-transcribe).',
+      'MediaRecorder audio capture sent to server/routes/voiceRoutes.ts (gemini-3.5-transcribe).',
   },
   {
     id: 'spoken-tts',
-    name: 'Spoken AI responses',
-    phase: 'Phase 2',
+    name: 'Spoken AI responses & 4 voice characters',
+    phase: 'Phase 1',
     status: 'active',
     summary:
-      'Hear NOVA reply in a warm, natural voice with Play, Pause, Stop controls, voice selection, and optional auto-speak.',
+      'Hear NOVA reply in Alex, David, Sophia, or Emma with Play, Pause, Stop controls, previews, and cross-session persistence.',
     architectureNote:
-      'Server-side /api/voice/speak using gemini-3.8-flash-lite-tts returning 24kHz WAV audio.',
+      'server/services/voiceService.ts using gemini-3.8-flash-lite-tts with automatic gemini-4-live WAV fallback.',
   },
   {
     id: 'voice-live',
     name: 'Full-duplex Gemini Live streaming',
-    phase: 'Phase 2',
+    phase: 'Phase 1',
     status: 'active',
     summary:
-      'Continuous hands-free voice conversations with real-time streaming, automatic turn detection, native audio output, and instant interruption.',
+      'Continuous hands-free voice conversations with real-time streaming, automatic turn detection, instant interruption, and mid-call voice switching.',
     architectureNote:
-      'Bidirectional WebSocket bridge /api/live using gemini-4-live (v1beta) streaming 16kHz PCM mic input and gapless 24kHz PCM playback.',
+      'Bidirectional WebSocket bridge server/websocket/liveBridge.ts (/api/live) using gemini-4-live (v1beta).',
+  },
+  {
+    id: 'tool-foundation',
+    name: 'Tool execution service & auth hardening',
+    phase: 'Phase 2',
+    status: 'ready',
+    summary:
+      'Typed tool registry with confirmation gates and read-only diagnostics ready for server-verified tokens and live voice function calling.',
+    architectureNote:
+      'server/services/toolService.ts (/api/tools) and authService.ts Bearer token contract ready for JWKS/Admin verification.',
   },
   {
     id: 'personal-tasks',
@@ -89,6 +109,6 @@ export const NOVA_CAPABILITIES: CapabilityDescriptor[] = [
     status: 'planned',
     summary:
       'Permission-based tool execution for calendars, files, and everyday workflow automations.',
-    architectureNote: 'Designed around explicit user confirmation gates and typed function calls.',
+    architectureNote: 'Designed around explicit user confirmation gates in toolService.ts.',
   },
 ];

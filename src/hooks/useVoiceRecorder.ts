@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { transcribeAudioBase64 } from '../services/voiceService';
 
 export type RecordingStatus = 'idle' | 'requesting' | 'recording' | 'transcribing' | 'error';
 
@@ -185,25 +186,7 @@ export function useVoiceRecorder(options?: UseVoiceRecorderOptions) {
         setStatus('transcribing');
         try {
           const audioBase64 = await blobToBase64(audioBlob);
-          const response = await fetch('/api/voice/transcribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ audioBase64, mimeType }),
-          });
-
-          if (!response.ok) {
-            let errMsg = 'Could not transcribe your voice right now. Please try again.';
-            try {
-              const json = (await response.json()) as { error?: string };
-              if (json.error) errMsg = json.error;
-            } catch {
-              // Keep fallback message
-            }
-            throw new Error(errMsg);
-          }
-
-          const data = (await response.json()) as { transcript?: string };
-          const transcript = (data.transcript ?? '').trim();
+          const transcript = await transcribeAudioBase64({ audioBase64, mimeType });
 
           if (!transcript) {
             setError('I could not catch any words. Please try speaking a little closer to the mic.');
